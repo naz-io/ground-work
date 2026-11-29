@@ -116,6 +116,29 @@ class FieldNoteEditorUiStateTest {
     }
 
     @Test
+    fun `canSave is false after the note failed to load`() {
+        val state = FieldNoteEditorUiState(
+            title = "Safety issue",
+            isEditing = true,
+            error = FieldNoteEditorError.LOAD_FAILED,
+        )
+
+        assertTrue(state.isLoadFailed)
+        assertFalse(state.canSave)
+    }
+
+    @Test
+    fun `a failed save does not block saving again`() {
+        val state = FieldNoteEditorUiState(
+            title = "Safety issue",
+            error = FieldNoteEditorError.SAVE_FAILED,
+        )
+
+        assertFalse(state.isLoadFailed)
+        assertTrue(state.canSave)
+    }
+
+    @Test
     fun `canSave is false while loading`() {
         val state = FieldNoteEditorUiState(
             title = "Safety issue",

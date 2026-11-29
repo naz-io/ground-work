@@ -29,8 +29,12 @@ data class FieldNoteEditorUiState(
     val isBusy: Boolean
         get() = isLoading || isSaving || isDeleting || isClosing
 
+    /** The note being edited couldn't be read, so there is nothing safe to save over. */
+    val isLoadFailed: Boolean
+        get() = error == FieldNoteEditorError.LOAD_FAILED
+
     val canSave: Boolean
-        get() = !isBusy && (title.isNotBlank() || body.isNotBlank())
+        get() = !isBusy && !isLoadFailed && (title.isNotBlank() || body.isNotBlank())
 }
 
 data class SiteOptionUiState(

@@ -205,6 +205,59 @@ class FieldNoteEditorViewModelTest {
     }
 
     @Test
+    fun `a note that failed to load is not saved as a new note`() = runTest {
+        val repository = FakeFieldNoteRepository().apply {
+            setFieldNotes(listOf(fieldNote(id = "field-note-001")))
+            setShouldThrowError(true)
+        }
+        val viewModel = createViewModel(
+            route = GroundWorkRoute.FieldNoteEditor(fieldNoteId = "field-note-001"),
+            savedStateHandle = SavedStateHandle(),
+            fieldNoteRepository = repository,
+        )
+
+        viewModel.uiState.test {
+            skipItemsUntil { it.error == FieldNoteEditorError.LOAD_FAILED }
+            // Only the load fails; a save would now go through.
+            repository.setShouldThrowError(false)
+
+            viewModel.updateTitle("Edited title")
+            viewModel.saveFieldNote()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.canSave)
+            assertNull(state.completion)
+            assertEquals(
+                listOf(FieldNoteId("field-note-001")),
+                repository.getFieldNotesStream().first().map { it.id },
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `editing after a failed load keeps the load error`() = runTest {
+        val repository = FakeFieldNoteRepository().apply { setShouldThrowError(true) }
+        val viewModel = createViewModel(
+            route = GroundWorkRoute.FieldNoteEditor(fieldNoteId = "field-note-001"),
+            savedStateHandle = SavedStateHandle(),
+            fieldNoteRepository = repository,
+        )
+
+        viewModel.uiState.test {
+            skipItemsUntil { it.error == FieldNoteEditorError.LOAD_FAILED }
+
+            viewModel.updateTitle("Edited title")
+            viewModel.updateBody("Edited body")
+            viewModel.updateStatus(FieldNoteStatus.ACTIVE)
+            viewModel.updateAssociatedSite(SiteId("site-001"))
+
+            assertEquals(FieldNoteEditorError.LOAD_FAILED, viewModel.uiState.value.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `updateTitle updates title`() = runTest {
         val viewModel = FieldNoteEditorViewModel(
             fieldNoteRepository = FakeFieldNoteRepository(),

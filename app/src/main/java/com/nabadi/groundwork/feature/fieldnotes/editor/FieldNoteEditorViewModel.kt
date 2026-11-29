@@ -50,13 +50,20 @@ class FieldNoteEditorViewModel @AssistedInject constructor(
     private val hasSavedDraft: Boolean = savedStateHandle.get<Boolean>(KEY_HAS_DRAFT) == true
 
     private val formState = MutableStateFlow(
-        FieldNoteEditorUiState(siteId = initialSiteId, isEditing = fieldNoteId != null)
-            .withSavedDraft(),
+        FieldNoteEditorUiState(
+            siteId = initialSiteId,
+            isEditing = fieldNoteId != null
+        ).withSavedDraft(),
     )
 
     private val siteOptions: Flow<SiteOptions> = siteRepository.getSitesStream()
         .map { sites ->
-            SiteOptions(sites = sites.map { site -> SiteOptionUiState(id = site.id, name = site.name) })
+            SiteOptions(sites = sites.map { site ->
+                SiteOptionUiState(
+                    id = site.id,
+                    name = site.name
+                )
+            })
         }
         .catch { emit(SiteOptions(loadFailed = true)) }
         // combine waits for every source, so start empty: the form never waits for the sites.
@@ -80,25 +87,29 @@ class FieldNoteEditorViewModel @AssistedInject constructor(
     }
 
     fun updateTitle(title: String) {
-        editForm { it.copy(title = title, error = null) }
+        editForm { it.copy(title = title) }
     }
 
     fun updateAssociatedSite(siteId: SiteId?) {
-        editForm { it.copy(siteId = siteId, error = null) }
+        editForm { it.copy(siteId = siteId) }
     }
 
     fun updateBody(body: String) {
-        editForm { it.copy(body = body, error = null) }
+        editForm { it.copy(body = body) }
     }
 
     fun updateStatus(status: FieldNoteStatus) {
-        editForm { it.copy(status = status, error = null) }
+        editForm { it.copy(status = status) }
     }
 
     // A ViewModel outlives configuration changes but not process death, so user input is
     // also kept in the SavedStateHandle.
     private fun editForm(transform: (FieldNoteEditorUiState) -> FieldNoteEditorUiState) {
-        val form = formState.updateAndGet(transform)
+        val form = formState.updateAndGet { state ->
+            // Editing answers a failed save or delete, but not a failed load: the note
+            // still hasn't been read, so that error stays until the editor closes.
+            transform(state).copy(error = state.error.takeIf { state.isLoadFailed })
+        }
         savedStateHandle[KEY_HAS_DRAFT] = true
         savedStateHandle[KEY_TITLE] = form.title
         savedStateHandle[KEY_BODY] = form.body
@@ -119,8 +130,8 @@ class FieldNoteEditorViewModel @AssistedInject constructor(
     }
 
     fun saveFieldNote() {
-        if (formState.value.isBusy) return
         val currentState = formState.value
+        if (!currentState.canSave) return
 
         viewModelScope.launch {
             updateSavingState(isSaving = true)
