@@ -100,6 +100,29 @@ class SiteEditorUiStateTest {
     }
 
     @Test
+    fun `canSave is false after the site failed to load`() {
+        val state = SiteEditorUiState(
+            name = "North Warehouse",
+            isEditing = true,
+            error = SiteEditorError.LOAD_FAILED,
+        )
+
+        assertTrue(state.isLoadFailed)
+        assertFalse(state.canSave)
+    }
+
+    @Test
+    fun `a failed save does not block saving again`() {
+        val state = SiteEditorUiState(
+            name = "North Warehouse",
+            error = SiteEditorError.SAVE_FAILED,
+        )
+
+        assertFalse(state.isLoadFailed)
+        assertTrue(state.canSave)
+    }
+
+    @Test
     fun `canSave is false while loading`() {
         val state = SiteEditorUiState(
             name = "Client site",

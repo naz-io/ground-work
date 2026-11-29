@@ -121,6 +121,60 @@ class SiteEditorViewModelTest {
     }
 
     @Test
+    fun `a site that failed to load is not saved as a new site`() = runTest {
+        val repository = FakeSiteRepository().apply {
+            setSites(listOf(TestSite.site(id = "site-001")))
+            setShouldThrowError(true)
+        }
+        val viewModel = createViewModel(
+            route = GroundWorkRoute.SiteEditor(siteId = "site-001"),
+            savedStateHandle = SavedStateHandle(),
+            siteRepository = repository,
+        )
+
+        viewModel.uiState.test {
+            skipItemsUntil { it.error == SiteEditorError.LOAD_FAILED }
+            // Only the load fails; a save would now go through.
+            repository.setShouldThrowError(false)
+
+            viewModel.updateName("Edited name")
+            viewModel.saveSite()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.canSave)
+            assertNull(state.completion)
+            assertEquals(
+                listOf(SiteId("site-001")),
+                repository.getSitesStream().first().map { it.id },
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `editing after a failed load keeps the load error`() = runTest {
+        val repository = FakeSiteRepository().apply { setShouldThrowError(true) }
+        val viewModel = createViewModel(
+            route = GroundWorkRoute.SiteEditor(siteId = "site-001"),
+            savedStateHandle = SavedStateHandle(),
+            siteRepository = repository,
+        )
+
+        viewModel.uiState.test {
+            skipItemsUntil { it.error == SiteEditorError.LOAD_FAILED }
+
+            viewModel.updateName("Edited name")
+            viewModel.updateDescription("Edited description")
+            viewModel.updateLocation("Edited location")
+            viewModel.updateStatus(SiteStatus.ARCHIVED)
+            viewModel.updatePriority(SitePriority.HIGH)
+
+            assertEquals(SiteEditorError.LOAD_FAILED, viewModel.uiState.value.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `updateName updates name`() = runTest {
         val viewModel = SiteEditorViewModel(
             siteRepository = FakeSiteRepository(),

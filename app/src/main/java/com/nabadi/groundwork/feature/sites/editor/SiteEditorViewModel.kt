@@ -49,29 +49,33 @@ class SiteEditorViewModel @AssistedInject constructor(
     }
 
     fun updateName(name: String) {
-        editForm { it.copy(name = name, isNameEdited = true, error = null) }
+        editForm { it.copy(name = name, isNameEdited = true) }
     }
 
     fun updateDescription(description: String) {
-        editForm { it.copy(description = description, error = null) }
+        editForm { it.copy(description = description) }
     }
 
     fun updateLocation(location: String) {
-        editForm { it.copy(location = location, error = null) }
+        editForm { it.copy(location = location) }
     }
 
     fun updateStatus(status: SiteStatus) {
-        editForm { it.copy(status = status, error = null) }
+        editForm { it.copy(status = status) }
     }
 
     fun updatePriority(priority: SitePriority) {
-        editForm { it.copy(priority = priority, error = null) }
+        editForm { it.copy(priority = priority) }
     }
 
     // A ViewModel outlives configuration changes but not process death, so user input is
     // also kept in the SavedStateHandle.
     private fun editForm(transform: (SiteEditorUiState) -> SiteEditorUiState) {
-        val form = _uiState.updateAndGet(transform)
+        val form = _uiState.updateAndGet { state ->
+            // Editing answers a failed save or delete, but not a failed load: the site
+            // still hasn't been read, so that error stays until the editor closes.
+            transform(state).copy(error = state.error.takeIf { state.isLoadFailed })
+        }
         savedStateHandle[KEY_HAS_DRAFT] = true
         savedStateHandle[KEY_NAME] = form.name
         savedStateHandle[KEY_DESCRIPTION] = form.description
@@ -99,7 +103,7 @@ class SiteEditorViewModel @AssistedInject constructor(
 
     fun saveSite() {
         val currentState = _uiState.value
-        if (currentState.isBusy || currentState.name.isBlank()) return
+        if (!currentState.canSave) return
 
         viewModelScope.launch {
             updateSavingState(isSaving = true)

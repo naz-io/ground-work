@@ -28,8 +28,12 @@ data class SiteEditorUiState(
     val isBusy: Boolean
         get() = isLoading || isSaving || isDeleting || isClosing
 
+    /** The site being edited couldn't be read, so there is nothing safe to save over. */
+    val isLoadFailed: Boolean
+        get() = error == SiteEditorError.LOAD_FAILED
+
     val canSave: Boolean
-        get() = !isBusy && name.isNotBlank()
+        get() = !isBusy && !isLoadFailed && name.isNotBlank()
 
     val showNameRequiredError: Boolean
         get() = isNameEdited && name.isBlank()
