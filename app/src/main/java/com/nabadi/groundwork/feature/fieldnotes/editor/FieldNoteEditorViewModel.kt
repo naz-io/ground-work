@@ -163,15 +163,15 @@ class FieldNoteEditorViewModel @AssistedInject constructor(
     }
 
     fun deleteFieldNote() {
-        if (formState.value.isBusy) return
+        // Only a note that was read from the repository can be deleted.
+        val noteToDelete = existingFieldNote
+        if (formState.value.isBusy || noteToDelete == null) return
 
         viewModelScope.launch {
             updateDeletingState(isDeleting = true)
 
             suspendRunCatching {
-                val existingNote = existingFieldNote
-                    ?: error("Cannot delete a field note that has not been saved.")
-                fieldNoteRepository.deleteFieldNote(id = existingNote.id)
+                fieldNoteRepository.deleteFieldNote(id = noteToDelete.id)
             }.onSuccess {
                 complete(FieldNoteEditorCompletion.DELETED)
             }.onFailure {

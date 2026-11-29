@@ -521,6 +521,54 @@ class FieldNoteEditorViewModelTest {
     }
 
     @Test
+    fun `deleteFieldNote does nothing for a note that was never saved`() = runTest {
+        val repository = FakeFieldNoteRepository()
+        val viewModel = createViewModel(
+            route = GroundWorkRoute.FieldNoteEditor(),
+            savedStateHandle = SavedStateHandle(),
+            fieldNoteRepository = repository,
+        )
+
+        viewModel.uiState.test {
+            viewModel.updateBody("Loose fencing near the north access point.")
+            viewModel.deleteFieldNote()
+
+            val state = viewModel.uiState.value
+            assertFalse(state.isDeleting)
+            assertNull(state.error)
+            assertNull(state.completion)
+            assertTrue(repository.getFieldNotesStream().first().isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `deleteFieldNote keeps the load error for a note that failed to load`() = runTest {
+        val repository = FakeFieldNoteRepository().apply {
+            setFieldNotes(listOf(fieldNote(id = "field-note-001")))
+            setShouldThrowError(true)
+        }
+        val viewModel = createViewModel(
+            route = GroundWorkRoute.FieldNoteEditor(fieldNoteId = "field-note-001"),
+            savedStateHandle = SavedStateHandle(),
+            fieldNoteRepository = repository,
+        )
+
+        viewModel.uiState.test {
+            skipItemsUntil { it.error == FieldNoteEditorError.LOAD_FAILED }
+            repository.setShouldThrowError(false)
+
+            viewModel.deleteFieldNote()
+
+            val state = viewModel.uiState.value
+            assertEquals(FieldNoteEditorError.LOAD_FAILED, state.error)
+            assertNull(state.completion)
+            assertEquals(1, repository.getFieldNotesStream().first().size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `discardChanges finishes without saving the field note`() = runTest {
         val repository = FakeFieldNoteRepository()
         val viewModel = FieldNoteEditorViewModel(
