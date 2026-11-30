@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +72,28 @@ class FieldNoteEditorScreenTest {
     }
 
     @Test
+    fun formFields_areEnabledWhenIdle() {
+        setScreen(FieldNoteEditorUiState(title = "North gate issue"))
+
+        assertFormFields(enabled = true)
+    }
+
+    @Test
+    fun formFields_areDisabledWhileSaving() {
+        setScreen(FieldNoteEditorUiState(title = "North gate issue", isSaving = true))
+
+        assertFormFields(enabled = false)
+    }
+
+    @Test
+    fun formFields_areDisabledWhileLoading() {
+        // A load replaces the form, so input typed meanwhile would be lost.
+        setScreen(FieldNoteEditorUiState(isEditing = true, isLoading = true))
+
+        assertFormFields(enabled = false)
+    }
+
+    @Test
     fun siteOptionsError_preservesSelectedSiteLabelAndShowsError() {
         val siteId = SiteId("site-existing")
 
@@ -94,5 +118,34 @@ class FieldNoteEditorScreenTest {
 
         composeTestRule.onNodeWithText(siteId.value).assertIsDisplayed()
         composeTestRule.onNodeWithText("Unable to load sites.").assertIsDisplayed()
+    }
+
+    private fun setScreen(uiState: FieldNoteEditorUiState) {
+        composeTestRule.setContent {
+            GroundWorkTheme {
+                FieldNoteEditorScreen(
+                    uiState = uiState,
+                    onTitleChange = {},
+                    onAssociatedSiteChange = {},
+                    onStatusChange = {},
+                    onBodyChange = {},
+                    onSaveClick = {},
+                    onDeleteClick = {},
+                    onDiscardClick = {},
+                    onBackClick = {},
+                )
+            }
+        }
+    }
+
+    private fun assertFormFields(enabled: Boolean) {
+        listOf(
+            FIELD_NOTE_TITLE_FIELD_TAG,
+            FIELD_NOTE_SITE_SELECTOR_TAG,
+            FIELD_NOTE_BODY_FIELD_TAG,
+        ).forEach { tag ->
+            val node = composeTestRule.onNodeWithTag(tag)
+            if (enabled) node.assertIsEnabled() else node.assertIsNotEnabled()
+        }
     }
 }

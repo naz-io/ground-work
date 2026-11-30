@@ -57,6 +57,8 @@ import com.nabadi.groundwork.ui.components.TechnicalLabel
 import com.nabadi.groundwork.ui.format.absoluteDateTimeLabel
 import com.nabadi.groundwork.ui.format.rememberAbsoluteDateTimeFormatter
 
+internal const val FIELD_NOTE_TITLE_FIELD_TAG = "field_note_title_field"
+internal const val FIELD_NOTE_BODY_FIELD_TAG = "field_note_body_field"
 internal const val FIELD_NOTE_SITE_SELECTOR_TAG = "field_note_site_selector"
 internal const val FIELD_NOTE_UNASSIGNED_SITE_OPTION_TAG = "field_note_site_option_unassigned"
 internal fun fieldNoteSiteOptionTag(siteId: SiteId): String =
@@ -118,9 +120,14 @@ fun FieldNoteEditorScreen(
                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_form_section)))
             }
 
+            // Input typed while busy would be lost: a save has already taken its snapshot,
+            // and a load replaces the form.
+            val areFieldsEnabled = !uiState.isBusy
+
             FieldNoteTitleField(
                 value = uiState.title,
                 onValueChange = onTitleChange,
+                enabled = areFieldsEnabled,
             )
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_form_section)))
 
@@ -128,6 +135,7 @@ fun FieldNoteEditorScreen(
                 selectedSiteId = uiState.siteId,
                 availableSites = uiState.availableSites,
                 onAssociatedSiteChange = onAssociatedSiteChange,
+                enabled = areFieldsEnabled,
             )
             if (uiState.siteOptionsLoadFailed) {
                 Text(
@@ -142,13 +150,14 @@ fun FieldNoteEditorScreen(
             FieldNoteStatusChips(
                 selectedStatus = uiState.status,
                 onStatusChange = onStatusChange,
-                enabled = !uiState.isBusy,
+                enabled = areFieldsEnabled,
             )
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_form_section)))
 
             FieldNoteBodyField(
                 value = uiState.body,
                 onValueChange = onBodyChange,
+                enabled = areFieldsEnabled,
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_form_section)))
@@ -284,6 +293,7 @@ private fun FieldNoteMetadataRow(
 private fun FieldNoteTitleField(
     value: String,
     onValueChange: (String) -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     FormSection(
@@ -293,7 +303,10 @@ private fun FieldNoteTitleField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(FIELD_NOTE_TITLE_FIELD_TAG),
+            enabled = enabled,
             placeholder = { Text(text = stringResource(R.string.field_note_editor_title_hint)) },
             textStyle = MaterialTheme.typography.titleMedium,
             maxLines = 2,
@@ -307,6 +320,7 @@ private fun AssociatedSiteField(
     selectedSiteId: SiteId?,
     availableSites: List<SiteOptionUiState>,
     onAssociatedSiteChange: (SiteId?) -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -322,8 +336,8 @@ private fun AssociatedSiteField(
         modifier = modifier,
     ) {
         ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = !expanded },
+            expanded = expanded && enabled,
+            onExpandedChange = { expanded = enabled && !expanded },
             modifier = Modifier.fillMaxWidth(),
         ) {
             OutlinedTextField(
@@ -332,10 +346,11 @@ private fun AssociatedSiteField(
                 modifier = Modifier
                     .menuAnchor(
                         type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                        enabled = true,
+                        enabled = enabled,
                     )
                     .testTag(FIELD_NOTE_SITE_SELECTOR_TAG)
                     .fillMaxWidth(),
+                enabled = enabled,
                 readOnly = true,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 trailingIcon = {
@@ -405,6 +420,7 @@ private fun FieldNoteStatusChips(
 private fun FieldNoteBodyField(
     value: String,
     onValueChange: (String) -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     FormSection(
@@ -416,7 +432,9 @@ private fun FieldNoteBodyField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1f)
+                .testTag(FIELD_NOTE_BODY_FIELD_TAG),
+            enabled = enabled,
             placeholder = { Text(text = stringResource(R.string.field_note_editor_body_hint)) },
             textStyle = MaterialTheme.typography.bodyLarge,
         )
