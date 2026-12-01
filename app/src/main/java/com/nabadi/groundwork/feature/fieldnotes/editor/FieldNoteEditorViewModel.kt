@@ -30,6 +30,10 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.time.Clock
 
+/**
+ * The route arrives through assisted injection rather than `SavedStateHandle.toRoute()`, which
+ * would need Robolectric in unit tests. See docs/architecture.md, "Type-safe navigation".
+ */
 @HiltViewModel(assistedFactory = FieldNoteEditorViewModel.Factory::class)
 class FieldNoteEditorViewModel @AssistedInject constructor(
     @Assisted route: GroundWorkRoute.FieldNoteEditor,
@@ -44,11 +48,11 @@ class FieldNoteEditorViewModel @AssistedInject constructor(
     private val fieldNoteId: FieldNoteId? = route.fieldNoteId?.let(::FieldNoteId)
     private var existingFieldNote: FieldNote? = null
 
-    // The form is state this ViewModel writes itself. The site options are a repository
-    // stream, collected only while the screen is subscribed.
     // Set when the process was recreated with unsaved input in progress.
     private val hasSavedDraft: Boolean = savedStateHandle.get<Boolean>(KEY_HAS_DRAFT) == true
 
+    // The form is state this ViewModel writes itself. The site options are a repository
+    // stream, collected only while the screen is subscribed.
     private val formState = MutableStateFlow(
         FieldNoteEditorUiState(
             siteId = initialSiteId,

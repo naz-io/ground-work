@@ -23,6 +23,10 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.time.Clock
 
+/**
+ * The route arrives through assisted injection rather than `SavedStateHandle.toRoute()`, which
+ * would need Robolectric in unit tests. See docs/architecture.md, "Type-safe navigation".
+ */
 @HiltViewModel(assistedFactory = SiteEditorViewModel.Factory::class)
 class SiteEditorViewModel @AssistedInject constructor(
     @Assisted route: GroundWorkRoute.SiteEditor,
