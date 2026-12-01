@@ -3,12 +3,18 @@ package com.nabadi.groundwork.core.common
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * [runCatching] for coroutine code: turns a failure into [Result.failure] but rethrows
- * [CancellationException], so cancelling the coroutine still cancels it instead of being
- * reported as a failed operation.
+ * A coroutine-safe version of [kotlin.runCatching].
  *
- * Catches [Exception] rather than [Throwable], so errors such as `OutOfMemoryError` are not
- * swallowed either.
+ * Wraps execution of [block] in a [Result], returning [Result.success] on success or
+ * [Result.failure] for any caught [Exception].
+ *
+ * Unlike [kotlin.runCatching], this rethrows [CancellationException] so coroutine
+ * cancellation is preserved, and catches [Exception] rather than [Throwable] so severe
+ * errors like [OutOfMemoryError] are not swallowed.
+ *
+ * @param block The lambda or suspend block to execute.
+ * @return A [Result] containing the success value or failure exception.
+ * @throws CancellationException if the enclosing coroutine was cancelled.
  */
 inline fun <T> suspendRunCatching(block: () -> T): Result<T> =
     try {
