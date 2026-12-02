@@ -71,6 +71,15 @@ Google's architecture recommendations are guidance, not overrides: keep GroundWo
 - KDoc explains why and the non-obvious contract, not a restatement of the signature.
 - Keep `README.md` and `docs/` in step with user-visible or architectural changes. Git tags mark stable checkpoints only.
 
+## Incremental development and explanation
+
+- Grow the code through small, coherent commits, each with one clear purpose and a short commit message following the conventions above. Keep each commit buildable and run checks appropriate to its change; do not split tightly coupled changes into broken intermediate commits just to make them smaller.
+- Before each implementation step, briefly explain what will change, why it is needed now, realistic alternatives (including no change when relevant), the chosen approach's tradeoffs, and the planned validation.
+- After each commit, explain each meaningful changed code section and its responsibility, with links to the relevant files. Cover **what changed**, **why**, **alternatives**, **tradeoffs**, and **validation**; include the commit hash and short summary. Explain non-obvious behavior rather than narrating every line, and distinguish checks actually run from checks not run.
+- Include relevant links to official Google/Android guidance or other primary documentation (for example Kotlin documentation) alongside the decisions they support. Verify the linked guidance, explain how it applies to GroundWork, and identify deliberate departures. Do not imply that Google mandates a project-specific choice or invent a reference for a workflow preference.
+- Useful starting points: [Android architecture recommendations](https://developer.android.com/topic/architecture/recommendations), [Compose architecture and unidirectional data flow](https://developer.android.com/develop/ui/compose/architecture), and [Android coroutine best practices](https://developer.android.com/kotlin/coroutines/coroutines-best-practices). Choose specific relevant references rather than repeating all links in every response.
+- **Stop after each commit and wait for the user's feedback before starting the next implementation step.** Do not continue automatically or treat silence as approval. Address requested feedback before progressing; any follow-up commit is also a review checkpoint.
+
 ## Working alongside other agents
 - More than one agent may work on this repo. Each works in its own git worktree/branch, or on files the user assigned it; never edit or discard another agent's uncommitted changes.
 - An agent's proposal isn't policy until it is written into this file.
